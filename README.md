@@ -48,32 +48,41 @@ This is the most important rule in the project. Every change must respect it.
 
 ## 4. Stack and structure
 
+Plain HTML, CSS, and JavaScript. No build step, no dependencies, no web fonts, no external assets. The page makes no network requests of its own, which is the simplest way to honor the no-open-networks rule.
+
 | Area | Choice | Notes |
 |------|--------|-------|
-| Language / framework | TODO | Pick one and stick with it |
-| Data storage | TODO | Start with the simplest thing that works |
-| Hosting | TODO | |
-| Testing | TODO | |
-
-Planned layout (adjust once the stack is chosen):
+| Front end | HTML + CSS + vanilla JS | Opens straight from `index.html` |
+| Storage | Browser `localStorage` | Holds the latest result per automation |
+| Scheduling | One `setTimeout` to the next local midnight, plus catch-up on open | See section 5 |
+| Hosting | TODO | Static hosting is enough for now |
 
 ```
 simpleapp/
-├── README.md        # this file
-├── src/             # application code
-├── tests/           # automated tests
-└── docs/            # longer notes, only if needed
+├── index.html        # page and card template
+├── styles.css        # all styling (light and dark, reduced-motion aware)
+├── automations.js    # the automation registry: add new automations here
+├── app.js            # UI, saving results, midnight timer, catch-up
+└── README.md
 ```
+
+### Adding an automation
+
+Add an object to `window.SimpleApp.automations` in `automations.js`:
+
+```js
+{ id: "my-thing", name: "My thing", description: "What it gathers.", run() { return { /* JSON-safe result */ }; } }
+```
+
+If it needs the internet, open the request inside `run()`, give it a timeout, and finish before returning. Never leave anything open.
 
 ## 5. Getting started
 
-TODO: fill in once the stack exists. Target: a new contributor can run the app in 5 commands or fewer.
+1. Open `index.html` in a browser (double-click works).
+2. Press **Run** on a card to run that automation once.
+3. Leave the page open past midnight, or reopen it later: it refreshes anything not yet run today.
 
-```
-# install
-# run
-# test
-```
+Limitation: while the page is closed, nothing runs. A real unattended midnight run needs a host for the scheduler (see open questions).
 
 ## 6. Working agreements
 
@@ -127,14 +136,16 @@ When you see these, revert to the last working state, then go back to step 1.
 
 ## 9. Status
 
-**Current focus:** Project setup (README, stack decision, skeleton)
+**Current focus:** First automation ("Look at the time") is built; next is deciding where the midnight job runs.
 
 | Item | State |
 |------|-------|
 | Define purpose and scope (sections 1-3) | Drafted, awaiting answers to open questions |
-| Choose stack | Not started |
-| Project skeleton and run instructions | Not started |
-| First feature | Not started |
+| Choose stack | Done: plain HTML/CSS/JS |
+| Project skeleton and run instructions | Done |
+| Automation 1: Look at the time | Done, with run button, status, saved result, midnight timer, catch-up |
+| Unattended midnight run (page closed) | Blocked on hosting decision |
+| Next automations that gather from the internet | Not started |
 
 _Last updated: 2026-12-08_
 
@@ -153,13 +164,14 @@ Record choices that someone might later ask "why did we do it this way?"
 | 2026-12-08 | Start from an empty repo with a README-first approach | Keeps goals and scope written down before code exists |
 | 2026-12-08 | No network connections held open between runs; network is used only during a run | Owner requirement: networks must not be constantly open |
 | 2026-12-08 | Information is gathered on a midnight schedule and on button trigger | Keeps data fresh without polling |
+| 2026-12-08 | Plain HTML/CSS/JS with `localStorage`, no build step or dependencies | Smallest thing that works, and nothing to keep running or connected |
+| 2026-12-08 | No web fonts or external assets | Page loads with zero network requests of its own |
 
 ## 12. Open questions
 
-- What are the first automations, and which sources do they gather from?
+- Which internet sources should the next automations gather from? ("Look at the time" is done and uses only the local clock.)
 - Which time zone is "midnight"? (Assumed: the owner's local time, America/Los_Angeles.)
-- Where does the midnight job run? A scheduler on a server, or a scheduled cloud job?
-- Which language/framework should it use?
+- Where does the unattended midnight job run? The page only runs it while open. Options: a scheduled cloud job, a server cron, or a small always-on device.
 - Is it single-user, or does it need accounts?
 - What happens to old results? Keep history or only the latest run?
 - Should a failed midnight run retry once, or just report the failure?
